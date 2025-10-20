@@ -1,0 +1,84 @@
+version: "3.8"
+
+services:
+  # 🗄️ PostgreSQL Database
+  db:
+    image: postgres:15
+    container_name: postgres-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ecommerce
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  # 🔐 Auth Service
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./auth-service/.env
+    depends_on:
+      - db
+    labels:
+      - "prometheus.job=auth-service"
+    environment:
+      - NODE_ENV=production
+
+  # �� Product Service
+  product-service:
+    build: ./product-service
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./product-service/.env
+    labels:
+      - "prometheus.job=product-service"
+    environment:
+      - NODE_ENV=production
+
+  # 🧾 Order Service
+  order-service:
+    build: ./order-service
+    ports:
+      - "6000:6000"
+    env_file:
+      - ./order-service/.env
+    labels:
+      - "prometheus.job=order-service"
+    environment:
+      - NODE_ENV=production
+
+  # 📈 Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: always
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  # 📊 Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: always
+    environment:
+      - GF_SECURITY_ADMIN_USER
+      - GF_SECURITY_ADMIN_PASSWORD!
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  db_data:
+  grafana_data:
+
